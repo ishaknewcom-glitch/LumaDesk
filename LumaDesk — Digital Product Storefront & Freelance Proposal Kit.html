@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LumaDesk — Freelance Proposal & Rate Calculator Kit</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Smooth custom transitions */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Print styling: hide all app chrome and print only the proposal document */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #proposal-print-area {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+    }
+
+    /* Watermark pattern for free preview */
+    .free-watermark {
+      position: relative;
+      overflow: hidden;
+    }
+    .free-watermark::after {
+      content: "FREE PREVIEW • UNLOCK PRO TO REMOVE";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-30deg);
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: rgba(79, 70, 229, 0.08);
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900 min-h-screen flex flex-col">
+
+  <!-- ==================== STICKY TOP NAVBAR ==================== -->
+  <header class="no-print sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+
+        <!-- Brand Logo -->
+        <button onclick="switchView('storefront')" class="flex items-center gap-2.5 group focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200 group-hover:bg-indigo-700 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z" />
+            </svg>
+          </div>
+          <div class="text-left leading-tight">
+            <span class="font-bold text-slate-900 text-base tracking-tight block">LumaDesk</span>
+            <span class="text-[11px] font-medium text-slate-500 hidden sm:block">Creator Studio Kit</span>
+          </div>
+        </button>
+
+        <!-- Center Navigation Switcher (Storefront vs Embedded Product) -->
+        <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/60">
+          <button id="nav-tab-storefront" onclick="switchView('storefront')" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-slate-900 shadow-sm">
+            Storefront
+          </button>
+          <button id="nav-tab-app" onclick="switchView('app')" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            <span>Launch App</span>
+            <span id="nav-pro-badge" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">PRO</span>
+          </button>
+        </nav>
+
+        <!-- Right Controls: Currency + Settings + CTA -->
+        <div class="flex items-center gap-2">
+          <!-- Currency Selector -->
+          <div class="hidden md:flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200/60" role="group" aria-label="Currency switcher">
+            <button onclick="setCurrency('USD')" data-cur="USD" class="cur-btn px-2 py-1 text-xs font-semibold rounded-md transition">USD</button>
+            <button onclick="setCurrency('GBP')" data-cur="GBP" class="cur-btn px-2 py-1 text-xs font-semibold rounded-md transition">GBP</button>
+            <button onclick="setCurrency('IDR')" data-cur="IDR" class="cur-btn px-2 py-1 text-xs font-semibold rounded-md transition">IDR</button>
+          </div>
+
+          <!-- Owner Settings Button -->
+          <button onclick="openSettingsModal()" title="Owner Checkout & Settings" class="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+
+          <!-- Primary Buy/Pro Button -->
+          <button id="header-cta-btn" onclick="openCheckoutModal()" class="px-3.5 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-indigo-200 transition whitespace-nowrap">
+            Buy Pro
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Currency Bar (shown only on small screens in storefront) -->
+      <div class="flex md:hidden items-center justify-between py-2 border-t border-slate-100 text-xs">
+        <div class="flex items-center gap-3 text-slate-600 font-medium">
+          <a href="#features" onclick="switchView('storefront')" class="hover:text-indigo-600">Features</a>
+          <a href="#pricing" onclick="switchView('storefront')" class="hover:text-indigo-600">Pricing</a>
+          <a href="#faq" onclick="switchView('storefront')" class="hover:text-indigo-600">FAQ</a>
+        </div>
+        <div class="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200/60">
+          <button onclick="setCurrency('USD')" data-cur="USD" class="cur-btn px-2 py-0.5 text-[11px] font-semibold rounded transition">USD</button>
+          <button onclick="setCurrency('GBP')" data-cur="GBP" class="cur-btn px-2 py-0.5 text-[11px] font-semibold rounded transition">GBP</button>
+          <button onclick="setCurrency('IDR')" data-cur="IDR" class="cur-btn px-2 py-0.5 text-[11px] font-semibold rounded transition">IDR</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: STOREFRONT ==================== -->
+  <main id="view-storefront" class="no-print flex-1 fade-in">
+
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden bg-white border-b border-slate-200/70">
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-50 via-white to-white pointer-events-none"></div>
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-20 sm:pb-24">
+        <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+          <!-- Hero Copy -->
+          <div class="lg:col-span-7 text-center lg:text-left">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold mb-6">
+              <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+              Instant Web Tool • Built for Freelancers & Agencies
+            </div>
+            <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.12]">
+              Price projects with confidence. Send <span class="text-indigo-600">winning proposals</span> in minutes.
+            </h1>
+            <p class="mt-5 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+              The <strong>Freelance Proposal & Rate Calculator Kit</strong> lives right inside your browser. Calculate accurate quotes with scope buffers, rush fees, and deposits—then export a crisp PDF proposal on desktop or mobile.
+            </p>
+
+            <!-- Hero CTAs -->
+            <div class="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
+              <button onclick="switchView('app')" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2">
+                <span>Try Live Product Free</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+              <button onclick="openCheckoutModal()" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+                <span>Unlock Full Kit — <span class="price-pro">$19</span></span>
+              </button>
+            </div>
+
+            <!-- Trust Badges -->
+            <div class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 text-xs sm:text-sm font-medium text-slate-500">
+              <span class="flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                Instant Access
+              </span>
+              <span class="flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                One-Time Payment
+              </span>
+              <span class="flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                Works on Mobile
+              </span>
+            </div>
+          </div>
+
+          <!-- Hero Interactive Preview Card -->
+          <div class="lg:col-span-5">
+            <div class="bg-slate-900 rounded-2xl p-2 shadow-2xl shadow-slate-300/60 border border-slate-800">
+              <div class="bg-white rounded-xl overflow-hidden">
+                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  </div>
+                  <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Live Quote Preview</span>
+                </div>
+                <div class="p-5 space-y-4">
+                  <div class="flex justify-between items-start">
+                    <div>
+                      <p class="text-xs font-semibold text-indigo-600 uppercase tracking-wide">Brand & Web Design</p>
+                      <h3 class="text-lg font-bold text-slate-900 mt-0.5">Acme Studio Redesign</h3>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-100">Ready</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <p class="text-slate-500">Base Scope (40h)</p>
+                      <p class="text-sm font-bold text-slate-900 mt-1 price-demo-base">$3,000</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <p class="text-slate-500">Rush Fee (+25%)</p>
+                      <p class="text-sm font-bold text-slate-900 mt-1 price-demo-rush">$750</p>
+                    </div>
+                  </div>
+                  <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between">
+                    <div>
+                      <p class="text-xs font-medium text-indigo-700">Total Project Quote</p>
+                      <p class="text-xs text-indigo-600/80 mt-0.5">50% deposit due upfront</p>
+                    </div>
+                    <p class="text-2xl font-extrabold text-indigo-900 price-demo-total">$4,125</p>
+                  </div>
+                  <button onclick="switchView('app')" class="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                    Open Interactive Tool →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto">
+        <p class="text-xs font-bold text-indigo-600 uppercase tracking-widest">Everything Included</p>
+        <h2 class="mt-2 text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Built to help you close better clients faster</h2>
+        <p class="mt-3 text-sm sm:text-base text-slate-600">No messy spreadsheets or recurring SaaS subscriptions. Open it in your browser, calculate your worth, and send a polished proposal.</p>
+      </div>
+
+      <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Feature 1 -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+          <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Smart Rate Calculator</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">Factor in hourly rates, estimated hours, complexity multipliers, rush fees (+25%), and tax buffers automatically.</p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">One-Click Proposal Builder</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">Add, edit, or remove scope deliverables, project timeline, and payment terms with a live document preview.</p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+          <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Clean Print-to-PDF Export</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">Dedicated print styles hide all buttons and menus so your client receives a crisp, agency-grade PDF document.</p>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+          <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Deposit & Milestones</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">Automatically split project totals into upfront deposits (e.g., 50%) and final delivery payments in USD, GBP, or IDR.</p>
+        </div>
+
+        <!-- Feature 5 -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+          <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Mobile-First Layout</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">Quote a client right from your phone after a discovery call. Fast, touch-friendly controls that work offline.</p>
+        </div>
+
+        <!-- Feature 6 -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+          <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Save & Reuse Projects</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">Save client quotes directly in your browser's local storage and export downloadable JSON templates anytime.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-16 sm:py-24 bg-white border-y border-slate-200/70">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto">
+          <p class="text-xs font-bold text-indigo-600 uppercase tracking-widest">Simple Pricing</p>
+          <h2 class="mt-2 text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Pay once. Use forever.</h2>
+          <p class="mt-3 text-sm sm:text-base text-slate-600">Try the live calculator free right now, then unlock the full proposal studio with a single one-time payment.</p>
+        </div>
+
+        <div class="mt-12 grid md:grid-cols-2 gap-6 lg:gap-8 items-stretch">
+          <!-- Free Plan -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Free Starter</h3>
+              <p class="text-sm text-slate-500 mt-1">Great for quick ballpark quotes.</p>
+              <div class="mt-6 flex items-baseline gap-1">
+                <span class="text-4xl font-extrabold text-slate-900 price-free">$0</span>
+                <span class="text-sm font-medium text-slate-500">/ forever</span>
+              </div>
+              <ul class="mt-6 space-y-3 text-sm text-slate-700">
+                <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-emerald-500 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> Interactive Rate Calculator</li>
+                <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-emerald-500 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> USD / GBP / IDR Currencies</li>
+                <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-emerald-500 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> Live Proposal Preview (watermarked)</li>
+                <li class="flex items-center gap-2.5 text-slate-400"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg> Clean PDF Export & No Watermark</li>
+                <li class="flex items-center gap-2.5 text-slate-400"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg> Custom Branding & Save Projects</li>
+              </ul>
+            </div>
+            <button onclick="switchView('app')" class="mt-8 w-full py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold text-sm transition">
+              Launch Free Preview
+            </button>
+          </div>
+
+          <!-- Pro Plan -->
+          <div class="rounded-2xl border-2 border-indigo-600 bg-white p-6 sm:p-8 shadow-xl shadow-indigo-100 flex flex-col justify-between relative">
+            <span class="absolute -top-3 right-6 px-3 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold uppercase tracking-wider shadow-sm">
+              Best Value
+            </span>
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Pro Kit Unlock</h3>
+              <p class="text-sm text-slate-500 mt-1">Full commercial proposal & pricing studio.</p>
+              <div class="mt-6 flex items-baseline gap-1">
+                <span class="text-4xl font-extrabold text-slate-900 price-pro">$19</span>
+                <span class="text-sm font-medium text-slate-500">one-time</span>
+              </div>
+              <ul class="mt-6 space-y-3 text-sm text-slate-700">
+                <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-indigo-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> Everything in Free Starter</li>
+                <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-indigo-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> <strong>Watermark-free</strong> Print / PDF Export</li>
+                <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-indigo-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> Custom Sender / Studio Branding</li>
+                <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-indigo-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> Unlimited Saved Client Projects</li>
+                <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-indigo-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg> Downloadable JSON Template Kit</li>
+              </ul>
+            </div>
+            <button onclick="openCheckoutModal()" class="mt-8 w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-200 transition">
+              Unlock Pro Kit — <span class="price-pro">$19</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="py-16 sm:py-24 max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-10">
+        <p class="text-xs font-bold text-indigo-600 uppercase tracking-widest">FAQ</p>
+        <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Frequently Asked Questions</h2>
+      </div>
+      <div class="space-y-3" id="faq-container">
+        <details class="group bg-white rounded-xl border border-slate-200 p-5 [&_summary::-webkit-details-marker]:hidden" open>
+          <summary class="flex items-center justify-between cursor-pointer font-semibold text-slate-900 text-sm sm:text-base">
+            How do I get access after paying?
+            <span class="ml-4 shrink-0 text-slate-400 group-open:rotate-180 transition">▾</span>
+          </summary>
+          <p class="mt-3 text-sm text-slate-600 leading-relaxed">Instantly! Once your payment completes (or when you enter your license key), Pro features unlock immediately right inside your browser—no downloads or waiting required.</p>
+        </details>
+        <details class="group bg-white rounded-xl border border-slate-200 p-5 [&_summary::-webkit-details-marker]:hidden">
+          <summary class="flex items-center justify-between cursor-pointer font-semibold text-slate-900 text-sm sm:text-base">
+            Does it work on mobile phones and tablets?
+            <span class="ml-4 shrink-0 text-slate-400 group-open:rotate-180 transition">▾</span>
+          </summary>
+          <p class="mt-3 text-sm text-slate-600 leading-relaxed">Yes. LumaDesk is built mobile-first so you can calculate project rates, customize scope items, and send clean proposals right from your phone.</p>
+        </details>
+        <details class="group bg-white rounded-xl border border-slate-200 p-5 [&_summary::-webkit-details-marker]:hidden">
+          <summary class="flex items-center justify-between cursor-pointer font-semibold text-slate-900 text-sm sm:text-base">
+            Can I pay with QRIS or Indonesian Bank Transfer?
+            <span class="ml-4 shrink-0 text-slate-400 group-open:rotate-180 transition">▾</span>
+          </summary>
+          <p class="mt-3 text-sm text-slate-600 leading-relaxed">Absolutely. Switch to the Indonesia (QRIS) tab inside the checkout modal to pay in IDR via QRIS or local bank transfer and confirm via WhatsApp.</p>
+        </details>
+        <details class="group bg-white rounded-xl border border-slate-200 p-5 [&_summary::-webkit-details-marker]:hidden">
+          <summary class="flex items-center justify-between cursor-pointer font-semibold text-slate-900 text-sm sm:text-base">
+            Where is my client and project data stored?
+            <span class="ml-4 shrink-0 text-slate-400 group-open:rotate-180 transition">▾</span>
+          </summary>
+          <p class="mt-3 text-sm text-slate-600 leading-relaxed">All your calculations, proposals, and saved projects stay 100% private in your own browser's local storage. Nothing is sent to an external server.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-10 border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm">
+        <div class="flex items-center gap-2 text-white font-semibold">
+          <span>LumaDesk</span>
+          <span class="text-slate-600">•</span>
+          <span class="text-slate-400 font-normal">Freelance Proposal & Rate Calculator Kit</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <button onclick="openSettingsModal()" class="hover:text-white transition">Owner Settings</button>
+          <button onclick="openCheckoutModal()" class="hover:text-white transition">Enter License</button>
+          <span>© 2026 LumaDesk</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ==================== VIEW 2: EMBEDDED DIGITAL PRODUCT ==================== -->
+  <section id="view-app" class="hidden flex-1 fade-in max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Tool Top Bar -->
+    <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Rate & Proposal Kit</h1>
+          <span id="app-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">FREE PREVIEW</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Calculate accurate quotes and generate a print-ready client proposal.</p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="saveCurrentProject()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+          Save
+        </button>
+        <button onclick="copyProposalText()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          Copy Text
+        </button>
+        <button onclick="downloadJsonTemplate()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          JSON
+        </button>
+        <button onclick="printProposal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Print / Save PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Split Layout: Controls Left / Live Proposal Preview Right -->
+    <div class="grid lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Calculator & Scope Controls -->
+      <div class="no-print lg:col-span-5 space-y-5">
+
+        <!-- Card: Project & Branding -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center justify-between">
+            <span>1. Project Details</span>
+            <span class="text-[11px] font-medium text-slate-400 normal-case">Live auto-update</span>
+          </h2>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Project Name</label>
+              <input id="inp-project" type="text" value="Website Redesign & Brand Kit" oninput="recalc()" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Client Name</label>
+              <input id="inp-client" type="text" value="Northstar Creative" oninput="recalc()" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Your Name / Studio <span class="text-[10px] text-indigo-600 font-bold">(PRO)</span></label>
+              <input id="inp-sender" type="text" value="Your Studio Name" oninput="recalc()" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Timeline</label>
+              <input id="inp-timeline" type="text" value="3 Weeks" oninput="recalc()" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Card: Rate Calculator -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">2. Rate Calculator</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Estimated Hours</label>
+              <input id="inp-hours" type="number" min="1" value="40" oninput="recalc()" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Base Hourly Rate (<span id="lbl-cur-symbol">$</span>)</label>
+              <input id="inp-rate" type="number" min="1" value="75" oninput="recalc()" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Complexity</label>
+              <select id="inp-complexity" onchange="recalc()" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                <option value="1">Standard (1.0x)</option>
+                <option value="1.2">Moderate (1.2x)</option>
+                <option value="1.5">Complex (1.5x)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tax / Fee Buffer (%)</label>
+              <input id="inp-tax" type="number" min="0" max="50" value="10" oninput="recalc()" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div>
+              <p class="text-xs font-semibold text-slate-800">Rush Delivery (+25%)</p>
+              <p class="text-[11px] text-slate-500">Apply urgent turnaround fee</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="inp-rush" type="checkbox" onchange="recalc()" class="sr-only peer" />
+              <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+            </label>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+              <span>Upfront Deposit Split</span>
+              <span id="lbl-deposit-pct" class="text-indigo-600">50%</span>
+            </div>
+            <input id="inp-deposit" type="range" min="10" max="100" step="10" value="50" oninput="recalc()" class="w-full accent-indigo-600" />
+          </div>
+        </div>
+
+        <!-- Card: Scope Deliverables -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">3. Scope Items</h2>
+            <button onclick="addScopeItem()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">+ Add Item</button>
+          </div>
+          <div id="scope-list-editor" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Card: Saved Projects -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Saved Projects</h2>
+          <div id="saved-projects-list" class="space-y-2 text-xs text-slate-500">
+            No saved projects yet. Click "Save" above to store a quote.
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Live Proposal Document Preview (Printed Area) -->
+      <div class="lg:col-span-7 lg:sticky lg:top-24">
+        <div id="proposal-print-area" class="bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-10 free-watermark">
+
+          <!-- Proposal Header -->
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-200 pb-6">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-widest text-indigo-600">Project Proposal</p>
+              <h2 id="prev-project" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Website Redesign & Brand Kit</h2>
+              <p class="text-sm text-slate-500 mt-1">Prepared for <strong id="prev-client" class="text-slate-800">Northstar Creative</strong></p>
+            </div>
+            <div class="sm:text-right text-xs text-slate-500 space-y-1">
+              <p class="font-bold text-slate-900 text-sm" id="prev-sender">Your Studio Name</p>
+              <p>Date: <span id="prev-date"></span></p>
+              <p>Timeline: <span id="prev-timeline" class="font-semibold text-slate-700">3 Weeks</span></p>
+            </div>
+          </div>
+
+          <!-- Scope Deliverables Preview -->
+          <div class="py-6 border-b border-slate-200">
+            <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">Included Deliverables</h3>
+            <ul id="prev-scope-list" class="space-y-2 text-sm text-slate-700">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+
+          <!-- Pricing Breakdown Preview -->
+          <div class="py-6 border-b border-slate-200 space-y-2.5 text-sm">
+            <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">Investment Summary</h3>
+            <div class="flex justify-between text-slate-600">
+              <span>Base Scope (<span id="prev-hours">40</span>h × <span id="prev-rate">$75</span> × <span id="prev-complexity">1.0</span>x)</span>
+              <span id="prev-subtotal" class="font-semibold text-slate-900">$3,000</span>
+            </div>
+            <div id="prev-rush-row" class="hidden flex justify-between text-slate-600">
+              <span>Rush Delivery Fee (+25%)</span>
+              <span id="prev-rush-amt" class="font-semibold text-slate-900">$0</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>Tax / Admin Buffer (<span id="prev-tax-pct">10</span>%)</span>
+              <span id="prev-tax-amt" class="font-semibold text-slate-900">$300</span>
+            </div>
+            <div class="pt-3 mt-3 border-t border-slate-200 flex justify-between items-baseline">
+              <span class="text-base font-bold text-slate-900">Total Investment</span>
+              <span id="prev-total" class="text-2xl sm:text-3xl font-extrabold text-indigo-700">$3,300</span>
+            </div>
+          </div>
+
+          <!-- Payment Milestones -->
+          <div class="py-6 grid sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100">
+              <p class="text-xs font-bold uppercase tracking-wider text-indigo-700">Milestone 1 • Upfront Deposit (<span id="prev-dep-pct">50%</span>)</p>
+              <p id="prev-dep-amt" class="text-xl font-extrabold text-indigo-950 mt-1">$1,650</p>
+              <p class="text-[11px] text-indigo-600/80 mt-0.5">Due upon proposal acceptance</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Milestone 2 • Final Delivery</p>
+              <p id="prev-rem-amt" class="text-xl font-extrabold text-slate-900 mt-1">$1,650</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Due prior to final file handoff</p>
+            </div>
+          </div>
+
+          <!-- Proposal Footer Note -->
+          <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>This quote is valid for 14 days from the date issued.</span>
+            <span id="prev-footer-brand">Created with LumaDesk</span>
+          </div>
+        </div>
+
+        <!-- Free Tier Upgrade Banner under Preview -->
+        <div id="free-upgrade-banner" class="no-print mt-4 p-4 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm text-center sm:text-left">
+            <strong class="text-white">Remove watermark & unlock clean PDF export.</strong>
+            <span class="text-slate-300 block sm:inline"> One-time unlock for <span class="price-pro font-semibold text-white">$19</span>.</span>
+          </div>
+          <button onclick="openCheckoutModal()" class="px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition whitespace-nowrap">
+            Unlock Pro Now
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== CHECKOUT MODAL ==================== -->
+  <div id="checkout-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in max-h-[90vh] flex flex-col">
+
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Unlock LumaDesk Pro</h3>
+          <p class="text-xs text-slate-500">One-time payment • <span class="price-pro font-semibold text-indigo-600">$19</span></p>
+        </div>
+        <button onclick="closeCheckoutModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-5">
+
+        <!-- Checkout Tabs -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          <button id="pay-tab-global" onclick="switchPayTab('global')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">
+            Global Card
+          </button>
+          <button id="pay-tab-id" onclick="switchPayTab('id')" class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+            Indonesia (QRIS)
+          </button>
+        </div>
+
+        <!-- Global Card Panel -->
+        <div id="pay-panel-global" class="space-y-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+            <p class="font-semibold text-slate-800">Credit / Debit Card, Apple Pay, PayPal</p>
+            <p>Powered by your Lemon Squeezy / Polar.sh / Paddle payment link. Configure your live URL in Owner Settings.</p>
+          </div>
+          <button onclick="proceedGlobalCheckout()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
+            Continue to Secure Checkout →
+          </button>
+        </div>
+
+        <!-- Indonesia QRIS Panel -->
+        <div id="pay-panel-id" class="hidden space-y-4 text-center">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 inline-block mx-auto">
+            <!-- Stylized Inline SVG QRIS Preview -->
+            <svg class="w-36 h-36 mx-auto text-slate-900" viewBox="0 0 100 100" fill="currentColor">
+              <rect x="4" y="4" width="28" height="28" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+              <rect x="12" y="12" width="12" height="12" rx="1"/>
+              <rect x="68" y="4" width="28" height="28" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+              <rect x="76" y="12" width="12" height="12" rx="1"/>
+              <rect x="4" y="68" width="28" height="28" rx="3" fill="none" stroke="currentColor" stroke-width="5"/>
+              <rect x="12" y="76" width="12" height="12" rx="1"/>
+              <rect x="42" y="8" width="8" height="8"/><rect x="52" y="16" width="8" height="8"/><rect x="42" y="28" width="14" height="6"/>
+              <rect x="8" y="44" width="12" height="6"/><rect x="28" y="42" width="8" height="14"/><rect x="44" y="44" width="16" height="16" rx="2"/>
+              <rect x="68" y="44" width="10" height="8"/><rect x="84" y="48" width="8" height="14"/><rect x="44" y="68" width="8" height="10"/>
+              <rect x="60" y="68" width="14" height="8"/><rect x="80" y="74" width="12" height="18"/><rect x="54" y="84" width="18" height="8"/>
+            </svg>
+            <p class="text-[11px] font-bold text-slate-700 mt-2">QRIS • Rp 299.000</p>
+            <p class="text-[10px] text-slate-500">Order Ref: <span id="order-ref-code" class="font-mono font-bold text-indigo-600">LD-2026-000</span></p>
+          </div>
+          <button onclick="confirmWhatsApp()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+            Confirm Payment via WhatsApp
+          </button>
+        </div>
+
+        <!-- Demo Instant Unlock Button -->
+        <div class="pt-3 border-t border-slate-100 space-y-3">
+          <button onclick="simulatePaymentSuccess()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            ✨ Simulate Completed Payment (Demo)
+          </button>
+
+          <!-- Manual License Key Input -->
+          <div class="flex gap-2">
+            <input id="inp-license-key" type="text" placeholder="Enter license key (e.g. LUMAD-PRO-2026)" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <button onclick="redeemLicenseKey()" class="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+              Unlock
+            </button>
+          </div>
+        </div>
+
+        <!-- Receipt State (hidden until unlocked) -->
+        <div id="checkout-receipt" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-center space-y-1.5">
+          <p class="text-sm font-bold text-emerald-800">🎉 Pro Unlocked Successfully!</p>
+          <p class="text-xs text-emerald-700">License Key: <span class="font-mono font-bold">LUMAD-PRO-2026</span></p>
+          <button onclick="closeCheckoutModal(); switchView('app');" class="mt-2 px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">
+            Launch Pro App →
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OWNER SETTINGS MODAL ==================== -->
+  <div id="settings-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Owner Storefront Settings</h3>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Global Checkout URL (Lemon Squeezy / Polar.sh / Paddle)</label>
+          <input id="set-checkout-url" type="url" placeholder="https://lumadesk.lemonsqueezy.com/buy/..." class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Confirmation Number (Indonesia)</label>
+          <input id="set-wa-number" type="text" placeholder="6281234567890" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button onclick="saveOwnerSettings()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+            Save Settings
+          </button>
+          <button onclick="resetProStatus()" class="px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-xs font-semibold text-slate-600 transition">
+            Reset Demo
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-all duration-200">
+    Saved!
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = 'lumadesk_store_v1';
+
+    const CURRENCY_CONFIG = {
+      USD: { symbol: '$', free: '$0', pro: '$19', demoBase: '$3,000', demoRush: '$750', demoTotal: '$4,125', rateDefault: 75 },
+      GBP: { symbol: '£', free: '£0', pro: '£15', demoBase: '£2,400', demoRush: '£600', demoTotal: '£3,300', rateDefault: 60 },
+      IDR: { symbol: 'Rp ', free: 'Rp 0', pro: 'Rp 299.000', demoBase: 'Rp 4.500.000', demoRush: 'Rp 1.125.000', demoTotal: 'Rp 6.187.500', rateDefault: 150000 }
+    };
+
+    let state = {
+      currency: 'USD',
+      proUnlocked: false,
+      licenseKey: '',
+      checkoutUrl: '',
+      waNumber: '6281234567890',
+      orderRef: 'LD-2026-' + Math.floor(100 + Math.random() * 899),
+      scopeItems: [
+        'Discovery call & creative direction',
+        'Custom responsive UI design (Desktop & Mobile)',
+        'Development & interactive animations',
+        '2 rounds of revisions & final handoff'
+      ],
+      savedProjects: []
+    };
+
+    // Load persisted state
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+    }
+
+    function formatMoney(amount, currency = state.currency) {
+      const cfg = CURRENCY_CONFIG[currency];
+      if (currency === 'IDR') {
+        return cfg.symbol + Math.round(amount).toLocaleString('id-ID');
+      }
+      return cfg.symbol + Math.round(amount).toLocaleString('en-US');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      el.classList.add('opacity-100');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'pointer-events-none');
+        el.classList.remove('opacity-100');
+      }, 2400);
+    }
+
+    // View Switching (Storefront <-> Embedded Product)
+    function switchView(view) {
+      const sf = document.getElementById('view-storefront');
+      const app = document.getElementById('view-app');
+      const tSf = document.getElementById('nav-tab-storefront');
+      const tApp = document.getElementById('nav-tab-app');
+
+      if (view === 'app') {
+        sf.classList.add('hidden');
+        app.classList.remove('hidden');
+        tApp.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-slate-900 shadow-sm flex items-center gap-1.5';
+        tSf.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        app.classList.add('hidden');
+        sf.classList.remove('hidden');
+        tSf.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-slate-900 shadow-sm';
+        tApp.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    // Currency Switcher
+    function setCurrency(cur) {
+      state.currency = cur;
+      const cfg = CURRENCY_CONFIG[cur];
+
+      document.querySelectorAll('.cur-btn').forEach(btn => {
+        if (btn.dataset.cur === cur) {
+          btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+          btn.classList.remove('text-slate-500');
+        } else {
+          btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+          btn.classList.add('text-slate-500');
+        }
+      });
+
+      document.querySelectorAll('.price-free').forEach(el => el.textContent = cfg.free);
+      document.querySelectorAll('.price-pro').forEach(el => el.textContent = cfg.pro);
+      document.querySelectorAll('.price-demo-base').forEach(el => el.textContent = cfg.demoBase);
+      document.querySelectorAll('.price-demo-rush').forEach(el => el.textContent = cfg.demoRush);
+      document.querySelectorAll('.price-demo-total').forEach(el => el.textContent = cfg.demoTotal);
+      document.getElementById('lbl-cur-symbol').textContent = cfg.symbol.trim();
+
+      saveState();
+      recalc();
+    }
+
+    // Update Pro UI state across the app
+    function syncProUI() {
+      const badge = document.getElementById('nav-pro-badge');
+      const pill = document.getElementById('app-status-pill');
+      const cta = document.getElementById('header-cta-btn');
+      const area = document.getElementById('proposal-print-area');
+      const banner = document.getElementById('free-upgrade-banner');
+      const receipt = document.getElementById('checkout-receipt');
+
+      if (state.proUnlocked) {
+        badge.classList.remove('hidden');
+        pill.textContent = 'PRO UNLOCKED';
+        pill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+        cta.textContent = 'Pro Active';
+        cta.className = 'px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition whitespace-nowrap';
+        area.classList.remove('free-watermark');
+        banner.classList.add('hidden');
+        receipt.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        pill.textContent = 'FREE PREVIEW';
+        pill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        cta.textContent = 'Buy Pro';
+        cta.className = 'px-3.5 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-indigo-200 transition whitespace-nowrap';
+        area.classList.add('free-watermark');
+        banner.classList.remove('hidden');
+        receipt.classList.add('hidden');
+      }
+    }
+
+    // Scope Items Editor
+    function renderScopeItems() {
+      const editor = document.getElementById('scope-list-editor');
+      const preview = document.getElementById('prev-scope-list');
+      editor.innerHTML = '';
+      preview.innerHTML = '';
+
+      state.scopeItems.forEach((item, idx) => {
+        // Editor row
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        row.innerHTML = `
+          <input type="text" value="${item.replace(/"/g, '&quot;')}" oninput="updateScopeItem(${idx}, this.value)"
+            class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
+          <button onclick="removeScopeItem(${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove item">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        `;
+        editor.appendChild(row);
+
+        // Preview row
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-2.5';
+        li.innerHTML = `
+          <svg class="w-4 h-4 text-indigo-600 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+          <span>${item || 'Untitled deliverable'}</span>
+        `;
+        preview.appendChild(li);
+      });
+    }
+
+    function updateScopeItem(idx, val) {
+      state.scopeItems[idx] = val;
+      saveState();
+      const previewItems = document.querySelectorAll('#prev-scope-list li span');
+      if (previewItems[idx]) previewItems[idx].textContent = val || 'Untitled deliverable';
+    }
+
+    function addScopeItem() {
+      state.scopeItems.push('New deliverable item');
+      saveState();
+      renderScopeItems();
+    }
+
+    function removeScopeItem(idx) {
+      state.scopeItems.splice(idx, 1);
+      saveState();
+      renderScopeItems();
+    }
+
+    // Core Rate Calculation Engine
+    function recalc() {
+      const project = document.getElementById('inp-project').value || 'Untitled Project';
+      const client = document.getElementById('inp-client').value || 'Client Name';
+      const sender = document.getElementById('inp-sender').value || 'Your Studio Name';
+      const timeline = document.getElementById('inp-timeline').value || 'TBD';
+
+      const hours = Math.max(0, parseFloat(document.getElementById('inp-hours').value) || 0);
+      const rate = Math.max(0, parseFloat(document.getElementById('inp-rate').value) || 0);
+      const complexity = parseFloat(document.getElementById('inp-complexity').value) || 1;
+      const taxPct = Math.max(0, parseFloat(document.getElementById('inp-tax').value) || 0);
+      const rush = document.getElementById('inp-rush').checked;
+      const depositPct = parseInt(document.getElementById('inp-deposit').value, 10) || 50;
+
+      const subtotal = hours * rate * complexity;
+      const rushFee = rush ? subtotal * 0.25 : 0;
+      const taxable = subtotal + rushFee;
+      const taxAmt = taxable * (taxPct / 100);
+      const total = taxable + taxAmt;
+      const depositAmt = total * (depositPct / 100);
+      const remainingAmt = total - depositAmt;
+
+      document.getElementById('lbl-deposit-pct').textContent = depositPct + '%';
+      document.getElementById('prev-project').textContent = project;
+      document.getElementById('prev-client').textContent = client;
+      document.getElementById('prev-sender').textContent = sender;
+      document.getElementById('prev-timeline').textContent = timeline;
+
+      document.getElementById('prev-hours').textContent = hours;
+      document.getElementById('prev-rate').textContent = formatMoney(rate);
+      document.getElementById('prev-complexity').textContent = complexity.toFixed(1);
+      document.getElementById('prev-subtotal').textContent = formatMoney(subtotal);
+
+      const rushRow = document.getElementById('prev-rush-row');
+      if (rush) {
+        rushRow.classList.remove('hidden');
+        document.getElementById('prev-rush-amt').textContent = formatMoney(rushFee);
+      } else {
+        rushRow.classList.add('hidden');
+      }
+
+      document.getElementById('prev-tax-pct').textContent = taxPct;
+      document.getElementById('prev-tax-amt').textContent = formatMoney(taxAmt);
+      document.getElementById('prev-total').textContent = formatMoney(total);
+      document.getElementById('prev-dep-pct').textContent = depositPct + '%';
+      document.getElementById('prev-dep-amt').textContent = formatMoney(depositAmt);
+      document.getElementById('prev-rem-amt').textContent = formatMoney(remainingAmt);
+    }
+
+    // Export Actions
+    function printProposal() {
+      if (!state.proUnlocked) {
+        showToast('Unlock Pro for watermark-free PDF export!');
+        openCheckoutModal();
+        return;
+      }
+      window.print();
+    }
+
+    function copyProposalText() {
+      const project = document.getElementById('prev-project').textContent;
+      const client = document.getElementById('prev-client').textContent;
+      const total = document.getElementById('prev-total').textContent;
+      const dep = document.getElementById('prev-dep-amt').textContent;
+      const timeline = document.getElementById('prev-timeline').textContent;
+      const items = state.scopeItems.map(i => `• ${i}`).join('\n');
+
+      const text = `PROPOSAL: ${project}\nClient: ${client}\nTimeline: ${timeline}\n\nDeliverables:\n${items}\n\nTotal Investment: ${total}\nUpfront Deposit: ${dep}`;
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Proposal text copied to clipboard!');
+      } catch (e) {
+        showToast('Could not copy text.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadJsonTemplate() {
+      if (!state.proUnlocked) {
+        showToast('Unlock Pro to export JSON templates!');
+        openCheckoutModal();
+        return;
+      }
+      const data = {
+        brand: 'LumaDesk',
+        exportedAt: new Date().toISOString(),
+        project: document.getElementById('inp-project').value,
+        client: document.getElementById('inp-client').value,
+        currency: state.currency,
+        hours: document.getElementById('inp-hours').value,
+        rate: document.getElementById('inp-rate').value,
+        scopeItems: state.scopeItems
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `lumadesk-proposal-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON template downloaded!');
+    }
+
+    // Save / Load Projects
+    function saveCurrentProject() {
+      if (!state.proUnlocked) {
+        showToast('Unlock Pro to save unlimited projects!');
+        openCheckoutModal();
+        return;
+      }
+      const entry = {
+        id: Date.now(),
+        project: document.getElementById('inp-project').value,
+        client: document.getElementById('inp-client').value,
+        total: document.getElementById('prev-total').textContent,
+        hours: document.getElementById('inp-hours').value,
+        rate: document.getElementById('inp-rate').value,
+        currency: state.currency
+      };
+      state.savedProjects.unshift(entry);
+      saveState();
+      renderSavedProjects();
+      showToast('Project saved locally!');
+    }
+
+    function renderSavedProjects() {
+      const container = document.getElementById('saved-projects-list');
+      if (!state.savedProjects.length) {
+        container.innerHTML = 'No saved projects yet. Click "Save" above to store a quote.';
+        return;
+      }
+      container.innerHTML = state.savedProjects.map(p => `
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200/70">
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-800 truncate">${p.project}</p>
+            <p class="text-[11px] text-slate-500">${p.client} • ${p.total}</p>
+          </div>
+          <button onclick="loadSavedProject(${p.id})" class="ml-2 px-2.5 py-1 rounded bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-600 text-[11px] font-semibold">Load</button>
+        </div>
+      `).join('');
+    }
+
+    function loadSavedProject(id) {
+      const p = state.savedProjects.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('inp-project').value = p.project;
+      document.getElementById('inp-client').value = p.client;
+      document.getElementById('inp-hours').value = p.hours;
+      document.getElementById('inp-rate').value = p.rate;
+      setCurrency(p.currency || state.currency);
+      showToast('Loaded saved project!');
+    }
+
+    // Checkout Modal Functions
+    function openCheckoutModal() {
+      document.getElementById('order-ref-code').textContent = state.orderRef;
+      const m = document.getElementById('checkout-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeCheckoutModal() {
+      const m = document.getElementById('checkout-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function switchPayTab(tab) {
+      const gBtn = document.getElementById('pay-tab-global');
+      const iBtn = document.getElementById('pay-tab-id');
+      const gPanel = document.getElementById('pay-panel-global');
+      const iPanel = document.getElementById('pay-panel-id');
+
+      if (tab === 'id') {
+        gPanel.classList.add('hidden');
+        iPanel.classList.remove('hidden');
+        iBtn.className = 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition';
+        gBtn.className = 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      } else {
+        iPanel.classList.add('hidden');
+        gPanel.classList.remove('hidden');
+        gBtn.className = 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition';
+        iBtn.className = 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      }
+    }
+
+    function proceedGlobalCheckout() {
+      if (state.checkoutUrl && state.checkoutUrl.startsWith('http')) {
+        window.open(state.checkoutUrl, '_blank');
+      } else {
+        showToast('Paste your live checkout URL in Owner Settings, or use Demo Unlock below.');
+      }
+    }
+
+    function confirmWhatsApp() {
+      const num = (state.waNumber || '6281234567890').replace(/[^0-9]/g, '');
+      const msg = encodeURIComponent(`Hello! I would like to confirm my LumaDesk Pro order (${state.orderRef}) — Rp 299.000.`);
+      window.open(`https://wa.me/${num}?text=${msg}`, '_blank');
+    }
+
+    function simulatePaymentSuccess() {
+      state.proUnlocked = true;
+      state.licenseKey = 'LUMAD-PRO-2026';
+      saveState();
+      syncProUI();
+      showToast('🎉 Pro Unlocked! Welcome to LumaDesk Pro.');
+    }
+
+    function redeemLicenseKey() {
+      const val = document.getElementById('inp-license-key').value.trim().toUpperCase();
+      if (val === 'LUMAD-PRO-2026' || val.startsWith('LUMAD-PRO-')) {
+        state.proUnlocked = true;
+        state.licenseKey = val;
+        saveState();
+        syncProUI();
+        showToast('License key verified! Pro unlocked.');
+      } else {
+        showToast('Invalid key. Try LUMAD-PRO-2026 for demo.');
+      }
+    }
+
+    // Owner Settings Modal
+    function openSettingsModal() {
+      document.getElementById('set-checkout-url').value = state.checkoutUrl || '';
+      document.getElementById('set-wa-number').value = state.waNumber || '6281234567890';
+      const m = document.getElementById('settings-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const m = document.getElementById('settings-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function saveOwnerSettings() {
+      state.checkoutUrl = document.getElementById('set-checkout-url').value.trim();
+      state.waNumber = document.getElementById('set-wa-number').value.trim();
+      saveState();
+      closeSettingsModal();
+      showToast('Owner settings saved!');
+    }
+
+    function resetProStatus() {
+      state.proUnlocked = false;
+      state.licenseKey = '';
+      saveState();
+      syncProUI();
+      closeSettingsModal();
+      showToast('Demo reset to Free Preview.');
+    }
+
+    // Initialize Application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      document.getElementById('prev-date').textContent = new Date().toLocaleDateString('en-US', {
+        year: 'numeric', month: 'short', day: 'numeric'
+      });
+      renderScopeItems();
+      renderSavedProjects();
+      setCurrency(state.currency);
+      syncProUI();
+    });
+  </script>
+</body>
+</html>
